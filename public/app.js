@@ -397,7 +397,7 @@ function renderDossier(dossier) {
     </div>
     <div class="try-cmd-box">
       <div class="topo-kicker">SAFE TRY-IT COMMAND</div>
-      <code class="mono" style="color:#fff">${esc(a.tryItCommand)}</code>
+      <code class="mono try-cmd-code">${esc(a.tryItCommand)}</code>
     </div>
     ${traceHtml}
   `;
