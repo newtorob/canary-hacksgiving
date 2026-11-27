@@ -40,6 +40,43 @@ export function getSpecimenById(id) {
   return SPECIMENS.find((s) => s.id === id) || null;
 }
 
+function decodeSpritesExecFrame(buffer) {
+  // Fly.io Sprites HTTP /exec returns multiplexed binary channel frames:
+  // 0x01 = stdout bytes, 0x02 = stderr bytes, 0x03 <byte> = process exit code.
+  const bytes = new Uint8Array(buffer);
+  const stdoutChunks = [];
+  const stderrChunks = [];
+  let exitCode = 0;
+  let channel = 1;
+
+  for (let i = 0; i < bytes.length; i += 1) {
+    const b = bytes[i];
+    if (b === 0x01) {
+      channel = 1;
+      continue;
+    }
+    if (b === 0x02) {
+      channel = 2;
+      continue;
+    }
+    if (b === 0x03) {
+      if (i + 1 < bytes.length) {
+        exitCode = bytes[i + 1];
+        i += 1;
+      }
+      break;
+    }
+    if (channel === 1) stdoutChunks.push(b);
+    else if (channel === 2) stderrChunks.push(b);
+  }
+
+  return {
+    stdout: Buffer.from(stdoutChunks).toString('utf8'),
+    stderr: Buffer.from(stderrChunks).toString('utf8'),
+    exitCode,
+  };
+}
+
 function parseNdjsonStream(text) {
   const events = [];
   for (const line of String(text || '').split('\n')) {
@@ -278,6 +315,10 @@ class SpriteChamber {
   }
 
   _authHeaders(extra = {}) {
+    // When routing through a Fly Sprites Custom API Connector gateway, no Bearer header is needed!
+    if (this.apiBase.startsWith('https://api.sprites.dev/v1/gateway/')) {
+      return { ...extra };
+    }
     if (!this.token && this.transport === 'api') {
       throw new Error('CANARY_SPRITES_TOKEN is required when CANARY_CHAMBER_MODE=sprite and transport=api');
     }
@@ -289,26 +330,38 @@ class SpriteChamber {
 
   async _execOnSprite(command, timeoutMs = 45000) {
     if (this.transport === 'cli') {
+      const spriteBin = fs.existsSync('/.sprite/bin/sprite') ? '/.sprite/bin/sprite' : 'sprite';
       const { stdout } = await execFileAsync(
-        'sprite',
-        ['exec', '-s', this.spriteName, '--', 'sh', '-lc', command],
+        spriteBin,
+        ['exec', '-s', this.spriteName, '--no-stdin', '--', 'sh', '-lc', command],
         { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 },
       );
       return stdout;
     }
 
-    const url = `${this.apiBase}/v1/sprites/${encodeURIComponent(this.spriteName)}/exec`;
+    const params = new URLSearchParams();
+    params.append('cmd', 'sh');
+    params.append('cmd', '-lc');
+    params.append('cmd', command);
+    const url = `${this.apiBase}/v1/sprites/${encodeURIComponent(this.spriteName)}/exec?${params.toString()}`;
     const res = await this.fetchImpl(url, {
       method: 'POST',
-      headers: this._authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ command }),
+      headers: this._authHeaders(),
       signal: AbortSignal.timeout(timeoutMs),
     });
-    const text = await res.text();
+    const rawBuf = Buffer.from(await res.arrayBuffer());
     if (!res.ok) {
-      throw new Error(`Sprites exec HTTP ${res.status}: ${text.slice(0, 300)}`);
+      throw new Error(`Sprites exec HTTP ${res.status}: ${rawBuf.toString('utf8').slice(0, 300)}`);
     }
-    // Some API responses wrap stdout in JSON { stdout, stderr, exit_code }
+    const contentType = String(res.headers?.get?.('content-type') || '');
+    if (contentType.includes('application/octet-stream') || rawBuf[0] === 0x01 || rawBuf[0] === 0x02) {
+      const decoded = decodeSpritesExecFrame(rawBuf);
+      if (decoded.exitCode !== 0 && !decoded.stdout.trim()) {
+        throw new Error(`Chamber command failed (exit ${decoded.exitCode}): ${decoded.stderr.slice(0, 300)}`);
+      }
+      return decoded.stdout;
+    }
+    const text = rawBuf.toString('utf8');
     try {
       const parsed = JSON.parse(text);
       if (typeof parsed?.stdout === 'string') return parsed.stdout;
@@ -320,13 +373,19 @@ class SpriteChamber {
 
   async listCheckpoints() {
     if (this.transport === 'cli') {
-      const { stdout } = await execFileAsync('sprite', ['checkpoint', 'list', '-s', this.spriteName], {
+      const spriteBin = fs.existsSync('/.sprite/bin/sprite') ? '/.sprite/bin/sprite' : 'sprite';
+      const { stdout } = await execFileAsync(spriteBin, ['checkpoint', 'list', '-s', this.spriteName], {
         timeout: 15000,
       });
-      const lines = stdout.trim().split('\n').slice(1).filter(Boolean);
+      const lines = stdout
+        .trim()
+        .split('\n')
+        .slice(2)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith('→') && !l.startsWith('Current'));
       const list = lines.map((l) => {
-        const parts = l.trim().split(/\s+/);
-        return { id: parts[0], createdAt: parts[1] || null, comment: parts.slice(2).join(' ') };
+        const parts = l.split(/\s+/);
+        return { id: parts[0], createdAt: parts[1] ? `${parts[1]} ${parts[2] || ''}`.trim() : null, comment: parts.slice(3).join(' ') };
       });
       this.state.checkpoints = list;
       return list;
@@ -342,12 +401,14 @@ class SpriteChamber {
       return this.state.checkpoints;
     }
     const data = await res.json();
-    const list = Array.isArray(data) ? data : (data?.checkpoints || []);
-    this.state.checkpoints = list.map((c) => ({
-      id: c.id || c.ID,
-      comment: c.comment || c.Comment || '',
-      createdAt: c.create_time || c.created_at || c.createdAt || null,
-    }));
+    const rawList = Array.isArray(data) ? data : (data?.checkpoints || []);
+    this.state.checkpoints = rawList
+      .filter((c) => (c.id || c.ID) !== 'Current')
+      .map((c) => ({
+        id: c.id || c.ID,
+        comment: c.comment || c.Comment || '',
+        createdAt: c.create_time || c.created_at || c.createdAt || null,
+      }));
     if (!this.baselineId && this.state.checkpoints.length > 0) {
       const tagged = this.state.checkpoints.find((c) => /baseline|clean/i.test(c.comment));
       this.baselineId = (tagged || this.state.checkpoints[0]).id;
@@ -433,8 +494,9 @@ class SpriteChamber {
     const safeComment = String(comment || 'Canary saved checkpoint').slice(0, 120);
 
     if (this.transport === 'cli') {
+      const spriteBin = fs.existsSync('/.sprite/bin/sprite') ? '/.sprite/bin/sprite' : 'sprite';
       const { stdout } = await execFileAsync(
-        'sprite',
+        spriteBin,
         ['checkpoint', 'create', '-s', this.spriteName, '--comment', safeComment],
         { timeout: 30000 },
       );
@@ -484,7 +546,8 @@ class SpriteChamber {
     const wipedCount = this.state.dirtyFilesCount;
 
     if (this.transport === 'cli') {
-      await execFileAsync('sprite', ['restore', this.baselineId, '-s', this.spriteName], { timeout: 30000 });
+      const spriteBin = fs.existsSync('/.sprite/bin/sprite') ? '/.sprite/bin/sprite' : 'sprite';
+      await execFileAsync(spriteBin, ['restore', this.baselineId, '-s', this.spriteName], { timeout: 30000 });
     } else {
       const url = `${this.apiBase}/v1/sprites/${encodeURIComponent(this.spriteName)}/checkpoints/${encodeURIComponent(this.baselineId)}/restore`;
       const res = await this.fetchImpl(url, {

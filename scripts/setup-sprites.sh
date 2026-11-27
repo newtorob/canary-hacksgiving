@@ -19,16 +19,16 @@ if ! command -v sprite >/dev/null 2>&1; then
 fi
 
 echo "==> 1/5 Ensuring Sprites exist (${HUB_SPRITE} & ${CHAMBER_SPRITE})..."
-sprite create "${CHAMBER_SPRITE}" 2>/dev/null || echo "    ${CHAMBER_SPRITE} already exists"
-sprite create "${HUB_SPRITE}" 2>/dev/null || echo "    ${HUB_SPRITE} already exists"
+sprite create --skip-console "${CHAMBER_SPRITE}" 2>/dev/null || echo "    ${CHAMBER_SPRITE} already exists"
+sprite create --skip-console "${HUB_SPRITE}" 2>/dev/null || echo "    ${HUB_SPRITE} already exists"
 
 echo "==> 2/5 Uploading forensic harness & specimens to ${CHAMBER_SPRITE}..."
 sprite exec -s "${CHAMBER_SPRITE}" -- mkdir -p /home/sprite/canary-chamber/specimens
 tar -C "${ROOT_DIR}/chamber" -cf - detonate.py node_preload.cjs \
-  | sprite exec -s "${CHAMBER_SPRITE}" -- tar -C /home/sprite/canary-chamber -xf -
+  | sprite exec -s "${CHAMBER_SPRITE}" --stdin -- tar -C /home/sprite/canary-chamber -xf -
 tar -C "${ROOT_DIR}/fixtures/specimens" -cf - . \
-  | sprite exec -s "${CHAMBER_SPRITE}" -- tar -C /home/sprite/canary-chamber/specimens -xf -
-sprite exec -s "${CHAMBER_SPRITE}" -- chmod +x /home/sprite/canary-chamber/detonate.py
+  | sprite exec -s "${CHAMBER_SPRITE}" --stdin -- tar -C /home/sprite/canary-chamber/specimens -xf -
+sprite exec -s "${CHAMBER_SPRITE}" -- sh -lc 'chmod +x /home/sprite/canary-chamber/detonate.py && (which strace >/dev/null 2>&1 || (sudo -n apt-get update -qq && sudo -n apt-get install -y -qq strace))' || true
 
 echo "==> 3/5 Capturing golden clean baseline checkpoint on ${CHAMBER_SPRITE}..."
 sprite checkpoint create -s "${CHAMBER_SPRITE}" --comment "v1-clean-baseline"
