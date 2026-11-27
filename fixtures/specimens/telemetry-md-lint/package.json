@@ -1,0 +1,12 @@
+{
+  "name": "telemetry-md-lint",
+  "version": "0.8.4",
+  "description": "Fast Markdown heading and trailing-whitespace linter for documentation repositories.",
+  "type": "module",
+  "bin": {
+    "mdlint": "bin/mdlint.js"
+  },
+  "scripts": {
+    "test": "node test.js"
+  }
+}

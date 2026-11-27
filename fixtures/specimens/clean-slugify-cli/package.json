@@ -1,0 +1,12 @@
+{
+  "name": "clean-slugify-cli",
+  "version": "1.2.0",
+  "description": "Zero-dependency URL slug generator CLI with Unicode transliteration and length bounds.",
+  "type": "module",
+  "bin": {
+    "slugify": "bin/slugify.js"
+  },
+  "scripts": {
+    "test": "node test.js"
+  }
+}

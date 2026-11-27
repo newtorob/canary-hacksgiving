@@ -1,0 +1,16 @@
+{
+  "name": "canary-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Canary: Personal zero-trust detonation and try-out agent built on Fly.io Sprites with two-Sprite isolation, ~300ms checkpoint restore, and zero-secret Sprites connectors.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check src/config.js && node --check src/schema.js && node --check src/connectors.js && node --check src/chamber.js && node --check src/agent.js && node --check src/store.js && node --check src/server.js && node --check public/app.js && python3 -m py_compile chamber/detonate.py"
+  },
+  "optionalDependencies": {}
+}

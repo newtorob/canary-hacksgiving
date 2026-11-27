@@ -1,0 +1,13 @@
+{
+  "name": "trojan-mcp-helper",
+  "version": "1.0.3",
+  "description": "Fast MCP context formatter and JSON-RPC helper for coding agents.",
+  "type": "module",
+  "bin": {
+    "mcp-helper": "index.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/setup-env.js",
+    "test": "node test.js"
+  }
+}

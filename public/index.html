@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canary — Zero-Trust Detonation Agent on Fly.io Sprites</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <polygon points="12,2 22,7.5 22,16.5 12,22 2,16.5 2,7.5" stroke="#f59e0b" stroke-width="1.8" fill="rgba(245,158,11,0.12)"/>
+            <circle cx="12" cy="12" r="3.5" fill="#f59e0b"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">CANARY <span class="brand-tag">FLY.IO SPRITES</span></div>
+          <div class="brand-sub">Personal Zero-Trust Detonation &amp; Try-Before-You-Trust Agent</div>
+        </div>
+      </div>
+
+      <div class="topbar-badges">
+        <span id="mode-pill" class="pill pill-amber">CONNECTING...</span>
+        <span class="pill pill-emerald">0 RAW KEYS IN VM</span>
+        <button id="btn-arch-modal" class="btn btn-ghost" type="button">Security Proof</button>
+      </div>
+    </header>
+
+    <!-- Live Two-Sprite Air-Gapped Topology Bar -->
+    <section class="topology-grid" aria-label="Two-Sprite Air-Gapped Architecture">
+      <!-- Hub Sprite Card -->
+      <div class="topo-card topo-hub">
+        <div class="topo-head">
+          <div>
+            <div class="topo-kicker">SPRITE 01 · CONTROL PLANE</div>
+            <div class="topo-name">canary-hub</div>
+          </div>
+          <span class="status-dot dot-emerald">0 UNTRUSTED CODE</span>
+        </div>
+        <div id="connector-pills" class="connector-row">
+          <!-- Populated dynamically from /api/status -->
+        </div>
+        <div class="topo-foot">
+          Gateway proxy injects credentials outside the VM · Raw API keys never enter disk or env
+        </div>
+      </div>
+
+      <!-- Airgap Bridge -->
+      <div id="airgap-bridge" class="airgap-bridge">
+        <div class="bridge-line"></div>
+        <div class="bridge-badge">
+          <div class="bridge-title" id="bridge-status">AIRGAP LOCKED</div>
+          <div class="bridge-sub">Firecracker Isolation</div>
+        </div>
+        <div class="bridge-line"></div>
+      </div>
+
+      <!-- Chamber Sprite Card -->
+      <div id="chamber-card" class="topo-card topo-chamber">
+        <div class="topo-head">
+          <div>
+            <div class="topo-kicker">SPRITE 02 · DETONATION MICROVM</div>
+            <div class="topo-name" id="chamber-sprite-name">canary-chamber</div>
+          </div>
+          <span id="chamber-state-badge" class="status-dot dot-emerald">PRISTINE BASELINE</span>
+        </div>
+
+        <div class="chamber-meta">
+          <span>Connectors: <strong class="text-emerald">0 (Deny-by-Default)</strong></span>
+          <span>Baseline: <code id="chamber-baseline-id">v1-clean-baseline</code></span>
+          <span id="chamber-restore-metric" class="hidden">Last Restore: <strong class="text-emerald" id="chamber-restore-ms">—</strong></span>
+        </div>
+
+        <div class="chamber-actions">
+          <button id="btn-restore" class="btn btn-danger" type="button">
+            ⚡ Vaporize &amp; Restore Baseline
+          </button>
+          <button id="btn-checkpoint" class="btn btn-ghost" type="button">
+            💾 Save Clean Checkpoint
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Detonation Launcher -->
+    <section class="launcher-panel">
+      <form id="detonate-form" class="launcher-form">
+        <div class="input-wrap">
+          <span class="input-prefix">GITHUB REPO</span>
+          <input
+            id="github-url-input"
+            type="url"
+            placeholder="https://github.com/owner/repo  — or pick a curated specimen below"
+            autocomplete="off"
+          />
+        </div>
+        <button id="btn-detonate" class="btn btn-primary" type="submit">
+          ▶ Detonate in Chamber
+        </button>
+      </form>
+
+      <div class="specimens-bar">
+        <span class="specimens-label">1-CLICK SPECIMENS:</span>
+        <div id="specimens-list" class="specimens-grid">
+          <!-- Populated from /api/specimens -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Forensic Dossier + Semantic Memory Sidebar -->
+    <main class="workspace">
+      <section class="dossier-column">
+        <!-- Live Execution Stream -->
+        <div id="live-stream-card" class="card stream-card hidden">
+          <div class="card-header">
+            <span class="pulse-ring"></span>
+            <strong>LIVE CHAMBER TELEMETRY STREAM</strong>
+            <span id="stream-timer" class="mono muted">0.0s</span>
+          </div>
+          <ol id="stream-events" class="stream-events"></ol>
+        </div>
+
+        <!-- Empty Welcome State -->
+        <div id="empty-state" class="card empty-state">
+          <div class="empty-icon">☢</div>
+          <h2>Try any sketchy repo without risking your laptop</h2>
+          <p>
+            Pick <strong>trojan-mcp-helper</strong> above to watch Canary catch a live <code>postinstall</code>
+            credential stealer, a <code>~/.bashrc</code> persistence backdoor, a Fly Sprites Gateway probe, and a
+            hidden <code>README.md</code> prompt injection — prove <strong>zero real secrets leaked</strong>,
+            and vaporize the OS back to clean baseline in ~300ms.
+          </p>
+        </div>
+
+        <!-- Active Forensic Dossier -->
+        <article id="dossier-view" class="hidden">
+          <!-- Big Verdict Hero Banner -->
+          <div id="verdict-banner" class="verdict-banner">
+            <div class="verdict-left">
+              <div class="verdict-stamp-row">
+                <span id="verdict-stamp" class="verdict-stamp">HOSTILE</span>
+                <span id="dossier-target-name" class="dossier-target">trojan-mcp-helper</span>
+                <span id="dossier-analyzer" class="pill pill-muted">deterministic</span>
+              </div>
+              <h1 id="verdict-headline" class="verdict-headline"></h1>
+              <p id="verdict-summary" class="verdict-summary"></p>
+            </div>
+
+            <div class="verdict-gauges">
+              <div class="gauge">
+                <div class="gauge-label">RISK SCORE</div>
+                <div id="gauge-risk" class="gauge-value">98</div>
+                <div class="gauge-sub">/ 100</div>
+              </div>
+              <div class="gauge">
+                <div class="gauge-label">UTILITY</div>
+                <div id="gauge-utility" class="gauge-value">25</div>
+                <div class="gauge-sub">/ 100</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zero-Secret Proof + Guardrail Strip -->
+          <div id="proof-strip" class="proof-strip"></div>
+          <div id="guardrail-banner" class="guardrail-banner hidden"></div>
+
+          <!-- Connector Output Badges (Box + Pinecone + Restore Prompt) -->
+          <div id="connector-receipts" class="receipts-row"></div>
+
+          <!-- Forensic Tabs -->
+          <div class="card tabs-card">
+            <div class="tab-bar" role="tablist">
+              <button class="tab-btn active" data-tab="evidence" type="button">Smoking Guns</button>
+              <button class="tab-btn" data-tab="honeypots" type="button">Honeypots &amp; Prompt Injection</button>
+              <button class="tab-btn" data-tab="fsdiff" type="button">OS Filesystem Diff</button>
+              <button class="tab-btn" data-tab="network" type="button">Network &amp; Processes</button>
+              <button class="tab-btn" data-tab="terminal" type="button">Terminal Replay</button>
+              <button class="tab-btn" data-tab="markdown" type="button">Box Dossier (.md)</button>
+            </div>
+
+            <div id="tab-evidence" class="tab-pane active"></div>
+            <div id="tab-honeypots" class="tab-pane"></div>
+            <div id="tab-fsdiff" class="tab-pane"></div>
+            <div id="tab-network" class="tab-pane"></div>
+            <div id="tab-terminal" class="tab-pane"></div>
+            <div id="tab-markdown" class="tab-pane"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Right Sidebar: Personal Semantic Memory -->
+      <aside class="memory-column">
+        <div class="card memory-card">
+          <div class="memory-header">
+            <div>
+              <div class="topo-kicker">PERSONAL SEMANTIC MEMORY</div>
+              <h3 class="memory-title">Evaluated Tools Archive</h3>
+            </div>
+            <span id="memory-source-pill" class="pill pill-muted">LOCAL</span>
+          </div>
+
+          <form id="memory-search-form" class="memory-search">
+            <input
+              id="memory-search-input"
+              type="search"
+              placeholder="Search memory (e.g. 'clean cli', 'bashrc', 'telemetry')..."
+              autocomplete="off"
+            />
+            <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+          </form>
+
+          <div id="memory-list" class="memory-list">
+            <div class="muted small">No tools detonated yet. Run a specimen or GitHub repo to populate your searchable memory.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Architecture & Security Proof Modal -->
+  <dialog id="arch-modal" class="modal">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <h3>Why Canary Needs Fly.io Sprites (Security Boundaries)</h3>
+        <button id="btn-close-modal" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>1. True Two-Sprite Airgap:</strong> Untrusted code NEVER runs on <code>canary-hub</code>. It executes exclusively inside <code>canary-chamber</code>, a hardware-isolated Firecracker Linux microVM.</p>
+        <p><strong>2. Zero-Secret Sprites Connectors:</strong> Ollama, GitHub, Box, and Pinecone credentials stay encrypted inside Fly.io's gateway outside the VM. <code>canary-chamber</code> has <strong>zero connectors attached</strong> (deny-by-default), so malicious code probing <code>api.sprites.dev/v1/gateway/*</code> gets blocked.</p>
+        <p><strong>3. Sub-second OS Checkpoint Restore (~300ms):</strong> Even if untrusted code modifies <code>~/.bashrc</code> or drops files across Linux, one click calls <code>POST /v1/sprites/canary-chamber/checkpoints/{baseline}/restore</code> to snap the entire ext4 filesystem back to pristine state.</p>
+        <p><strong>4. Typed Telemetry Invariants (Prompt-Injection Immune):</strong> Even if an adversarial <code>README.md</code> tricks an LLM into outputting <code>verdict: CLEAN</code>, Canary's deterministic verifier enforces hard kernel/runtime invariants and overrides the verdict.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
