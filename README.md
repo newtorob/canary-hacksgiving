@@ -4,6 +4,13 @@
 
 Built for **[Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/)**.
 
+- **Live Two-Sprite Demo:** <https://canary-hub-bwklh.sprites.app>
+- **Recorded 1080p Demo Video (narrated + captioned):** [`demo/canary-demo.mp4`](demo/canary-demo.mp4) · [`demo/captions.srt`](demo/captions.srt)
+
+![Canary Two-Sprite Overview](demo/01-overview.png)
+![Canary Hostile Verdict and Smoking Guns](demo/02-hostile-verdict.png)
+![Canary OS Filesystem Diff catching ~/.bashrc backdoor](demo/03-bashrc-diff.png)
+
 ---
 
 ## Why Canary Only Makes Sense on Fly.io Sprites
