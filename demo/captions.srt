@@ -1,27 +1,27 @@
 1
-00:00:00,001 --> 00:00:14,320
+00:00:00,003 --> 00:00:17,827
 Canary — personal zero-trust repo detonation agent built across two Fly.io Sprites.
 
 2
-00:00:14,320 --> 00:00:24,883
+00:00:17,827 --> 00:00:32,149
 canary-hub holds Connectors (0 raw keys in VM) · canary-chamber is a zero-connector Firecracker VM.
 
 3
-00:00:24,884 --> 00:00:38,259
+00:00:32,150 --> 00:00:49,432
 Detonating trojan-mcp-helper live on canary-chamber (Linux 6.12 + strace) → Ollama gpt-oss:120b.
 
 4
-00:00:38,440 --> 00:00:48,793
+00:00:49,625 --> 00:01:03,546
 HOSTILE verdict: 0 real secrets exposed · Gateway probe BLOCKED · 3 README prompt injections caught.
 
 5
-00:00:48,793 --> 00:00:56,173
+00:01:03,546 --> 00:01:13,948
 OS diff catches ~/.bashrc persistence backdoor — canary-chamber flagged CONTAMINATED.
 
 6
-00:00:56,173 --> 00:01:04,681
+00:01:13,948 --> 00:01:25,390
 One-click Fly Sprites Checkpoint Restore (v3) wipes ~/.bashrc backdoor back to PRISTINE BASELINE.
 
 7
-00:01:04,681 --> 00:01:20,106
+00:01:25,390 --> 00:01:40,836
 Clean repos verify cleanly & index into searchable memory — live at canary-hub-bwklh.sprites.app.

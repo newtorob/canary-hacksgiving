@@ -10,7 +10,10 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test tests/*.test.js",
-    "check": "node --check src/config.js && node --check src/schema.js && node --check src/connectors.js && node --check src/chamber.js && node --check src/agent.js && node --check src/store.js && node --check src/server.js && node --check public/app.js && python3 -m py_compile chamber/detonate.py"
+    "demo:record": "node scripts/record-demo.mjs",
+    "check": "node --check src/load-env.js && node --check src/voiceover.js && node --check src/config.js && node --check src/schema.js && node --check src/connectors.js && node --check src/chamber.js && node --check src/agent.js && node --check src/store.js && node --check src/server.js && node --check public/app.js && node --check scripts/record-demo.mjs && python3 -m py_compile chamber/detonate.py"
   },
-  "optionalDependencies": {}
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.80.0"
+  }
 }

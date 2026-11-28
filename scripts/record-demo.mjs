@@ -5,16 +5,19 @@
  * crisp burned-in captions, animated cursor feedback, and embedded .srt track.
  */
 
+import '../src/load-env.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { synthesizeVoiceoverBeat, DEFAULT_VOICE_ID, DEFAULT_MODEL_ID } from '../src/voiceover.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 const DEMO_DIR = path.join(PROJECT_ROOT, 'demo');
 const TARGET_URL = process.env.CANARY_DEMO_URL || 'https://canary-hub-bwklh.sprites.app';
+const TTS_PROVIDER = (process.env.CANARY_DEMO_TTS || (process.env.ELEVENLABS_API_KEY ? 'elevenlabs' : 'say')).toLowerCase();
 const VOICE = process.env.CANARY_DEMO_VOICE || 'Samantha';
 const VOICE_RATE = process.env.CANARY_DEMO_RATE || '186';
 const CHROME_BIN = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -74,15 +77,31 @@ const BEATS = [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function synthVoiceClips(workDir) {
+async function synthVoiceClips(workDir) {
   const clips = {};
-  for (const beat of BEATS) {
-    const aiff = path.join(workDir, `${beat.id}.aiff`);
+  for (let i = 0; i < BEATS.length; i += 1) {
+    const beat = BEATS[i];
     const wav = path.join(workDir, `${beat.id}.wav`);
-    execFileSync('/usr/bin/say', ['-v', VOICE, '-r', VOICE_RATE, '-o', aiff, beat.spoken]);
+    let rawAudio;
+
+    if (TTS_PROVIDER === 'elevenlabs') {
+      rawAudio = path.join(workDir, `${beat.id}.mp3`);
+      await synthesizeVoiceoverBeat({
+        text: beat.spoken,
+        outputPath: rawAudio,
+        voiceId: DEFAULT_VOICE_ID,
+        modelId: DEFAULT_MODEL_ID,
+        previousText: i > 0 ? BEATS[i - 1].spoken : undefined,
+        nextText: i + 1 < BEATS.length ? BEATS[i + 1].spoken : undefined,
+      });
+    } else {
+      rawAudio = path.join(workDir, `${beat.id}.aiff`);
+      execFileSync('/usr/bin/say', ['-v', VOICE, '-r', VOICE_RATE, '-o', rawAudio, beat.spoken]);
+    }
+
     execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
-      '-i', aiff,
+      '-i', rawAudio,
       '-ar', '48000', '-ac', '2',
       '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,apad=pad_dur=0.15',
       wav,
@@ -183,8 +202,8 @@ async function main() {
   const profileDir = path.join(workDir, 'chrome-profile');
   fs.mkdirSync(framesDir, { recursive: true });
 
-  console.log('1/5 Synthesizing voiceover clips...');
-  const clips = synthVoiceClips(workDir);
+  console.log(`1/5 Synthesizing voiceover clips (${TTS_PROVIDER === 'elevenlabs' ? `ElevenLabs ${DEFAULT_MODEL_ID} · ${DEFAULT_VOICE_ID}` : `macOS say · ${VOICE}`})...`);
+  const clips = await synthVoiceClips(workDir);
   for (const b of BEATS) {
     console.log(`    ${b.id}: ${(clips[b.id].durationMs / 1000).toFixed(2)}s`);
   }
